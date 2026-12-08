@@ -254,10 +254,16 @@ async function loadDay(force) {
   renderPatrol();
 }
 
+// 預設值班：依帳號職稱自動對應；管理員在「值班」頁手動指定的人優先。
+const DEFAULT_DUTY_TITLES = { 1: "教務主任", 2: "總務主任", 3: "輔導主任", 4: "學務主任", 5: "教學組長" };
+
 function dutyUser(weekday) {
   let duty = {};
   try { duty = JSON.parse(state.settings.duty || "{}"); } catch (e) { /* ignore */ }
-  return state.users.find((u) => u.id === duty[weekday]) || null;
+  const active = state.users.filter((u) => u.active);
+  return active.find((u) => u.id === duty[weekday])
+    || active.find((u) => u.title === DEFAULT_DUTY_TITLES[weekday])
+    || null;
 }
 
 function recordsFor(period) {
@@ -652,11 +658,9 @@ $("#userForm").addEventListener("submit", async (e) => {
 
 /* 值班 */
 function renderDuty() {
-  let duty = {};
-  try { duty = JSON.parse(state.settings.duty || "{}"); } catch (e) { /* ignore */ }
   $("#dList").innerHTML = [1, 2, 3, 4, 5].map((wd) => `
-    <label>星期${WEEKDAY_NAMES[wd]}<select data-wd="${wd}"><option value="">（未指定）</option>${userOptions(false)}</select></label>`).join("");
-  $$("#dList select").forEach((s) => { s.value = duty[s.dataset.wd] || ""; });
+    <label>星期${WEEKDAY_NAMES[wd]}（預設：${DEFAULT_DUTY_TITLES[wd]}）<select data-wd="${wd}"><option value="">（未指定）</option>${userOptions(false)}</select></label>`).join("");
+  $$("#dList select").forEach((s) => { s.value = dutyUser(Number(s.dataset.wd))?.id || ""; });
 }
 
 $("#dSave").addEventListener("click", async () => {

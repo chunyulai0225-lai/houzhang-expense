@@ -128,7 +128,7 @@
         <div class="sub" data-sub="duty" hidden>
           <div class="card">
             <h3>值班表</h3>
-            <p class="muted">設定每週固定的巡堂人員。其他人也可以代巡，紀錄會記在實際登入的人名下。</p>
+            <p class="muted">系統會依帳號的職稱自動排好（一：教務主任、二：總務主任、三：輔導主任、四：學務主任、五：教學組長）。要換人時直接在下面改選，按「儲存值班表」即可。其他人也可以代巡，紀錄會記在實際登入的人名下。</p>
             <div id="dList"></div>
             <button class="btn primary block" id="dSave">儲存值班表</button>
           </div>
@@ -235,7 +235,10 @@
       <form class="sheet-body" id="userForm">
         <label>帳號<input name="username" autocapitalize="off" required></label>
         <label>姓名<input name="name" required></label>
-        <label>職稱<input name="title" placeholder="例如：教務主任"></label>
+        <label>職稱<input name="title" placeholder="例如：教務主任" list="titleList"></label>
+        <datalist id="titleList">
+          <option value="教務主任"><option value="總務主任"><option value="輔導主任"><option value="學務主任"><option value="教學組長">
+        </datalist>
         <label>權限
           <select name="role">
             <option value="patrol">巡堂人員</option>
