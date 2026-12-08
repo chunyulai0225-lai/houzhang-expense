@@ -1,5 +1,5 @@
 /**
- * 后庄國小 教學巡堂紀錄系統 — Google Apps Script 後端（單一檔案）
+ * 后庄國小 巡堂紀錄系統 — Google Apps Script 後端（單一檔案）
  *
  * 使用方式（詳見 patrol-system/README.md）：
  *   1. 建立一個新的 Google 試算表 → 擴充功能 → Apps Script。
@@ -25,26 +25,35 @@ var SCHEMAS = {
   Users: ["id", "username", "name", "title", "role", "active", "salt", "hash", "createdAt", "updatedAt"],
   Sessions: ["token", "userId", "expiresAt"],
   Settings: ["key", "value"],
-  // key：一般班級為「年級-班號」（例如 1-1，對應課表）；其他班級（培力班等）為 x- 開頭。
-  // teacher／subject 只用於其他班級（沒有課表時的固定任課老師與科目）。
-  Classes: ["key", "name", "homeroom", "teacher", "subject", "sort"],
+  Codes: ["code", "category", "label", "fact", "sort"],
   Timetable: ["weekday", "period", "grade", "classNo", "teacher", "subject"],
   Records: [
-    "id", "date", "weekday", "period", "classKey", "className", "homeroom", "subject", "teacher",
-    "items", "note", "userId", "userName", "createdAt", "updatedAt",
+    "id", "date", "weekday", "period", "grade", "classNo", "subject", "teacher",
+    "codes", "fact", "note", "liaison", "userId", "userName", "createdAt", "updatedAt",
   ],
   ChangeLog: ["at", "userName", "action", "detail"],
 };
 
+var DEFAULT_CODES = [
+  ["A-1", "A", "教學正常，按課表上課", "按表上課", 1],
+  ["A-2", "A", "教學表現良好，具特色", "教學表現良好", 2],
+  ["A-3", "A", "教學異常，待持續觀察", "教學異常待觀察", 3],
+  ["B-1", "B", "學生上課專心學習", "學生專心學習", 4],
+  ["B-2", "B", "學生上課干擾秩序", "學生干擾秩序", 5],
+  ["B-3", "B", "學生上課未能專注", "學生未能專注", 6],
+  ["C-1", "C", "校園安全及偶發事件處理", "校園安全／偶發事件", 7],
+  ["C-2", "C", "環境衛生待清理", "環境衛生待清理", 8],
+];
+
 var DEFAULT_SETTINGS = {
   schoolName: "苗栗縣頭份市后庄國小",
-  reportTitle: "115學年 苗栗縣后庄國小 教學巡堂記錄表",
-  // 第一個項目視為「正常」，其餘項目為需關注。
-  checkItems: "正常,坐著上課,與課表不符",
+  semesterLabel: "115 學年度第 1 學期",
+  reportNotes:
+    "巡堂人員發現狀況時，請協助立即處理或通知相關處室處理，並詳實記錄對象、時間與地點。\n" +
+    "班級如外出未關閉門窗、電源等，請通知該班或導師協助提醒。",
   signTitles: "巡堂人員,教學組長,教務主任,校長",
-  reportNotes: "",
+  liaisonOptions: "班級導師,教務處,學務處,輔導室,總務處",
   duty: "{}",
-  dutyTitles: JSON.stringify({ 1: "教務主任", 2: "總務主任", 3: "輔導主任", 4: "學務主任", 5: "教學組長" }),
 };
 
 // ---------------------------------------------------------------- 進入點
@@ -100,7 +109,7 @@ var ROUTES = {
   listUsers: { auth: "admin", fn: apiListUsers },
   saveUser: { auth: "admin", write: true, fn: apiSaveUser },
   saveSettings: { auth: "admin", write: true, fn: apiSaveSettings },
-  saveClasses: { auth: "admin", write: true, fn: apiSaveClasses },
+  saveCodes: { auth: "admin", write: true, fn: apiSaveCodes },
   importTimetable: { auth: "admin", write: true, fn: apiImportTimetable },
 };
 
@@ -127,12 +136,17 @@ function ensureSheets() {
   ss().getSheets().forEach(function (s) { existing[s.getName()] = true; });
   Object.keys(SCHEMAS).forEach(function (name) {
     if (existing[name]) return;
-    var sh = ss().insertSheet(name);
+    var sheet = ss().insertSheet(name);
     var cols = SCHEMAS[name].length;
     // 整欄設為純文字，避免「1-1」「2026-11-19」被試算表自動轉成日期。
-    sh.getRange(1, 1, sh.getMaxRows(), cols).setNumberFormat("@");
-    sh.getRange(1, 1, 1, cols).setValues([SCHEMAS[name]]).setFontWeight("bold");
-    sh.setFrozenRows(1);
+    sheet.getRange(1, 1, sheet.getMaxRows(), cols).setNumberFormat("@");
+    sheet.getRange(1, 1, 1, cols).setValues([SCHEMAS[name]]).setFontWeight("bold");
+    sheet.setFrozenRows(1);
+    if (name === "Codes") {
+      writeAll("Codes", DEFAULT_CODES.map(function (c) {
+        return { code: c[0], category: c[1], label: c[2], fact: c[3], sort: c[4] };
+      }));
+    }
     if (name === "Settings") {
       writeAll("Settings", Object.keys(DEFAULT_SETTINGS).map(function (k) {
         return { key: k, value: DEFAULT_SETTINGS[k] };
@@ -186,6 +200,10 @@ function appendRows(name, objs) {
 
 function updateRow(name, obj) {
   sheet(name).getRange(obj._row, 1, 1, SCHEMAS[name].length).setValues([toRow(name, obj)]);
+}
+
+function deleteRowAt(name, rowNum) {
+  sheet(name).deleteRow(rowNum);
 }
 
 /** 以 objs 取代整個分頁內容（保留表頭）。 */
@@ -244,10 +262,6 @@ function isDateStr(s) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(s));
 }
 
-function splitList(s) {
-  return String(s || "").split(/[,，]/).map(function (x) { return x.trim(); }).filter(Boolean);
-}
-
 function publicUser(u) {
   return { id: u.id, username: u.username, name: u.name, title: u.title, role: u.role, active: u.active === "1" };
 }
@@ -259,11 +273,9 @@ function getSettings() {
   return out;
 }
 
-function getClasses() {
-  return readAll("Classes")
-    .map(function (c) {
-      return { key: c.key, name: c.name, homeroom: c.homeroom, teacher: c.teacher, subject: c.subject, sort: Number(c.sort) || 0 };
-    })
+function getCodes() {
+  return readAll("Codes")
+    .map(function (c) { return { code: c.code, category: c.category, label: c.label, fact: c.fact, sort: Number(c.sort) || 0 }; })
     .sort(function (a, b) { return a.sort - b.sort; });
 }
 
@@ -359,12 +371,13 @@ function apiChangePassword(p, user) {
 // ---------------------------------------------------------------- 主要資料
 
 function apiInit(p, user) {
+  var users = readAll("Users").map(publicUser);
   return {
     user: publicUser(user),
     settings: getSettings(),
-    classes: getClasses(),
+    codes: getCodes(),
     // 只給前端需要的欄位（姓名、職稱），值班表與報表要用。
-    users: readAll("Users").map(publicUser).map(function (u) { return { id: u.id, name: u.name, title: u.title, active: u.active }; }),
+    users: users.map(function (u) { return { id: u.id, name: u.name, title: u.title, active: u.active }; }),
     timetable: readAll("Timetable").map(function (t) {
       return [Number(t.weekday), Number(t.period), Number(t.grade), Number(t.classNo), t.teacher, t.subject];
     }),
@@ -375,6 +388,8 @@ function publicRecord(r) {
   var o = {};
   SCHEMAS.Records.forEach(function (c) { o[c] = r[c]; });
   o.period = Number(r.period);
+  o.grade = Number(r.grade);
+  o.classNo = Number(r.classNo);
   o.weekday = Number(r.weekday);
   return o;
 }
@@ -391,52 +406,46 @@ function apiListRecords(p, user) {
   return readAll("Records")
     .filter(function (r) { return r.date >= from && r.date <= to && (!userId || r.userId === userId); })
     .map(publicRecord)
-    .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.period - b.period; });
+    .sort(function (a, b) {
+      return a.date < b.date ? -1 : a.date > b.date ? 1 : a.period - b.period || a.grade - b.grade || a.classNo - b.classNo;
+    });
 }
 
 /**
  * 新增或更新多筆巡堂紀錄。
  * 有 id → 更新該筆；沒有 id → 依（日期、節次、班級、巡堂人員）找既有紀錄，有就更新、沒有就新增。
- * 班級名稱、級任會從班級設定帶入並存成快照，之後改班級設定不影響舊紀錄。
  */
 function apiSaveRecords(p, user) {
   var items = p.records || [];
   if (!items.length) return [];
-  var allowed = {};
-  splitList(getSettings().checkItems).forEach(function (x) { allowed[x] = true; });
-  var classes = {};
-  getClasses().forEach(function (c) { classes[c.key] = c; });
+  var codes = {};
+  getCodes().forEach(function (c) { codes[c.code] = true; });
   var all = readAll("Records");
   var byId = {}, byKey = {};
   all.forEach(function (r) {
     byId[r.id] = r;
-    byKey[[r.date, r.period, r.classKey, r.userId].join("|")] = r;
+    byKey[[r.date, r.period, r.grade, r.classNo, r.userId].join("|")] = r;
   });
   var now = nowIso();
   var toAppend = [], saved = [];
   items.forEach(function (it) {
     if (!isDateStr(it.date)) throw fail("日期格式錯誤");
-    var period = Number(it.period);
-    if (!(period >= 1 && period <= 10)) throw fail("節次錯誤");
+    var period = Number(it.period), grade = Number(it.grade), classNo = Number(it.classNo);
+    if (!(period >= 1 && period <= 10) || !(grade >= 1 && grade <= 12) || !(classNo >= 1 && classNo <= 99)) throw fail("節次或班級資料錯誤");
+    var codeList = (it.codes || []).filter(function (c) { return codes[c]; });
+    var weekday = new Date(it.date + "T00:00:00Z").getUTCDay();
     var existing = it.id ? byId[it.id] : null;
     if (it.id && !existing) throw fail("找不到要修改的紀錄（可能已被刪除），請重新整理");
     if (existing && user.role !== "admin" && existing.userId !== user.id) throw fail("只能修改自己的紀錄");
-    var cls = classes[it.classKey];
-    if (!cls && !existing) throw fail("找不到班級：" + it.classKey);
     var ownerId = existing ? existing.userId : user.id;
     var ownerName = existing ? existing.userName : user.name;
-    if (!existing) existing = byKey[[it.date, period, it.classKey, ownerId].join("|")] || null;
-    var checked = (it.items || []).filter(function (x) { return allowed[x]; });
-    var note = String(it.note || "").trim();
-    if (!checked.length && !note) throw fail("請至少勾選一個項目或填寫狀況說明");
+    if (!existing) existing = byKey[[it.date, period, grade, classNo, ownerId].join("|")] || null;
     var rec = {
       id: existing ? existing.id : newId(),
-      date: it.date, weekday: new Date(it.date + "T00:00:00Z").getUTCDay(), period: period,
-      classKey: it.classKey,
-      className: cls ? cls.name : existing.className,
-      homeroom: cls ? cls.homeroom : existing.homeroom,
+      date: it.date, weekday: weekday, period: period, grade: grade, classNo: classNo,
       subject: String(it.subject || "").trim(), teacher: String(it.teacher || "").trim(),
-      items: checked.join(","), note: note,
+      codes: codeList.join(","), fact: String(it.fact || "").trim(), note: String(it.note || "").trim(),
+      liaison: (it.liaison || []).join(","),
       userId: ownerId, userName: ownerName,
       createdAt: existing ? existing.createdAt : now, updatedAt: now,
     };
@@ -445,7 +454,7 @@ function apiSaveRecords(p, user) {
       updateRow("Records", rec);
     } else {
       toAppend.push(rec);
-      byKey[[rec.date, period, rec.classKey, ownerId].join("|")] = rec;
+      byKey[[rec.date, period, grade, classNo, ownerId].join("|")] = rec;
     }
     saved.push(rec);
   });
@@ -458,8 +467,8 @@ function apiDeleteRecord(p, user) {
   readAll("Records").forEach(function (r) { if (r.id === p.id) target = r; });
   if (!target) throw fail("找不到這筆紀錄，可能已被刪除");
   if (user.role !== "admin" && target.userId !== user.id) throw fail("只能刪除自己的紀錄");
-  sheet("Records").deleteRow(target._row);
-  logChange(user, "刪除紀錄", [target.date, "第" + target.period + "節", target.className, target.userName, target.items, target.note].join(" "));
+  deleteRowAt("Records", target._row);
+  logChange(user, "刪除紀錄", [target.date, "第" + target.period + "節", target.grade + "-" + target.classNo, target.userName, target.codes].join(" "));
   return true;
 }
 
@@ -509,35 +518,29 @@ function apiSaveUser(p, admin) {
 function apiSaveSettings(p, admin) {
   var cur = getSettings();
   Object.keys(DEFAULT_SETTINGS).forEach(function (k) {
-    if (p[k] !== undefined) cur[k] = typeof p[k] === "string" ? p[k] : JSON.stringify(p[k]);
+    if (p[k] !== undefined) cur[k] = k === "duty" && typeof p[k] !== "string" ? JSON.stringify(p[k]) : String(p[k]);
   });
-  if (!splitList(cur.checkItems).length) throw fail("巡堂項目至少需要一個");
   writeAll("Settings", Object.keys(cur).map(function (k) { return { key: k, value: cur[k] }; }));
   logChange(admin, "修改設定", Object.keys(p).join(","));
   return cur;
 }
 
-function normalizeClasses(list) {
+function apiSaveCodes(p, admin) {
+  var list = p.codes || [];
   var seen = {};
-  return (list || []).map(function (c, i) {
-    var key = requireStr(c.key, "班級代號");
-    if (seen[key]) throw fail("班級代號重複：" + key);
-    seen[key] = true;
-    return {
-      key: key, name: requireStr(c.name, "班級名稱"), homeroom: String(c.homeroom || "").trim(),
-      teacher: String(c.teacher || "").trim(), subject: String(c.subject || "").trim(), sort: i + 1,
-    };
+  var rows = list.map(function (c, i) {
+    var code = requireStr(c.code, "代碼");
+    if (seen[code]) throw fail("代碼「" + code + "」重複");
+    seen[code] = true;
+    var cat = String(c.category || code.charAt(0)).toUpperCase();
+    return { code: code, category: cat, label: requireStr(c.label, "代碼說明"), fact: String(c.fact || c.label).trim(), sort: i + 1 };
   });
+  if (!rows.length) throw fail("至少需要一個事實代碼");
+  writeAll("Codes", rows);
+  logChange(admin, "修改事實代碼", rows.length + " 個");
+  return getCodes();
 }
 
-function apiSaveClasses(p, admin) {
-  var rows = normalizeClasses(p.classes);
-  writeAll("Classes", rows);
-  logChange(admin, "修改班級設定", rows.length + " 個班級");
-  return getClasses();
-}
-
-/** 匯入課表：取代整份課表，並同時更新班級清單（前端依課表推算好班名與級任）。 */
 function apiImportTimetable(p, admin) {
   var rows = (p.rows || []).map(function (r) {
     var o = { weekday: Number(r[0]), period: Number(r[1]), grade: Number(r[2]), classNo: Number(r[3]), teacher: String(r[4] || ""), subject: String(r[5] || "") };
@@ -547,9 +550,7 @@ function apiImportTimetable(p, admin) {
     return o;
   });
   if (!rows.length) throw fail("課表沒有任何資料");
-  var classes = normalizeClasses(p.classes);
   writeAll("Timetable", rows);
-  writeAll("Classes", classes);
-  logChange(admin, "匯入課表", rows.length + " 筆，" + classes.length + " 個班級");
-  return { rows: rows.length, classes: getClasses() };
+  logChange(admin, "匯入課表", rows.length + " 筆");
+  return rows.length;
 }

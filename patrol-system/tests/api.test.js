@@ -43,79 +43,61 @@ test("管理員新增巡堂人員；帳號不可重複；巡堂人員不能管�
   assert.strictEqual(gas.call("importTimetable", { rows: [[1, 1, 1, 1, "a", "b"]] }, patrolToken).ok, false);
 });
 
-const CLASSES = [
-  { key: "1-1", name: "一甲", homeroom: "陳老師" },
-  { key: "1-2", name: "一乙", homeroom: "林老師" },
-  { key: "x-a", name: "培力班A", homeroom: "張老師", subject: "數學" },
-];
-
-test("匯入課表與班級並由 init 取回；預設設定存在", () => {
-  const r = ok(gas.call("importTimetable", { rows: [[4, 3, 1, 1, "陳老師", "國語"], [4, 3, 1, 2, "林老師", "數學"]], classes: CLASSES }, adminToken));
-  assert.strictEqual(r.classes.length, 3);
+test("匯入課表並由 init 取回；預設代碼與設定存在", () => {
+  ok(gas.call("importTimetable", { rows: [[4, 3, 1, 1, "陳老師", "國語"], [4, 3, 1, 2, "林老師", "數學"]] }, adminToken));
   const d = ok(gas.call("init", {}, patrolToken));
   assert.deepStrictEqual(d.timetable[0], [4, 3, 1, 1, "陳老師", "國語"]);
-  assert.strictEqual(d.classes[2].name, "培力班A");
-  assert.strictEqual(d.settings.checkItems, "正常,坐著上課,與課表不符");
-  assert.strictEqual(JSON.parse(d.settings.dutyTitles)[2], "總務主任");
+  assert.strictEqual(d.codes.length, 8);
+  assert.strictEqual(d.settings.schoolName, "苗栗縣頭份市后庄國小");
 });
 
-test("新增紀錄會帶入班名與級任；同日同節同班再存會更新而不重複", () => {
-  const base = { date: "2026-11-19", period: 3, classKey: "1-1", subject: "國語", teacher: "陳老師", items: ["正常"] };
+test("新增紀錄；同日同節同班再存會更新而不重複", () => {
+  const base = { date: "2026-11-19", period: 3, grade: 1, classNo: 1, subject: "國語", teacher: "陳老師", codes: ["A-1", "B-1"], fact: "按表上課\n學生專心學習" };
   const [r1] = ok(gas.call("saveRecords", { records: [base] }, patrolToken));
   assert.strictEqual(r1.weekday, 4);
-  assert.strictEqual(r1.className, "一甲");
-  assert.strictEqual(r1.homeroom, "陳老師");
-  const [r2] = ok(gas.call("saveRecords", { records: [{ ...base, items: ["坐著上課"], note: "老師坐著講課" }] }, patrolToken));
+  const [r2] = ok(gas.call("saveRecords", { records: [{ ...base, codes: ["A-1", "B-2"], note: "後排講話" }] }, patrolToken));
   assert.strictEqual(r1.id, r2.id);
   const day = ok(gas.call("getDay", { date: "2026-11-19" }, patrolToken));
   assert.strictEqual(day.length, 1);
-  assert.strictEqual(day[0].items, "坐著上課");
+  assert.strictEqual(day[0].codes, "A-1,B-2");
   assert.strictEqual(day[0].userName, "李主任");
 });
 
-test("不在設定中的項目會被濾掉；沒勾也沒說明會被拒；不存在的班級被拒", () => {
-  const [r] = ok(gas.call("saveRecords", { records: [{ date: "2026-11-19", period: 3, classKey: "1-2", items: ["正常", "亂寫"] }] }, patrolToken));
-  assert.strictEqual(r.items, "正常");
-  assert.strictEqual(gas.call("saveRecords", { records: [{ date: "2026-11-19", period: 3, classKey: "x-a", items: [] }] }, patrolToken).ok, false);
-  ok(gas.call("saveRecords", { records: [{ date: "2026-11-19", period: 3, classKey: "x-a", items: [], note: "教室無人" }] }, patrolToken));
-  assert.strictEqual(gas.call("saveRecords", { records: [{ date: "2026-11-19", period: 3, classKey: "9-9", items: ["正常"] }] }, patrolToken).ok, false);
-});
-
-test("改班級設定不影響舊紀錄的班名與級任", () => {
-  ok(gas.call("saveClasses", { classes: CLASSES.map((c) => (c.key === "1-1" ? { ...c, homeroom: "新導師" } : c)) }, adminToken));
-  const day = ok(gas.call("getDay", { date: "2026-11-19" }, adminToken));
-  assert.strictEqual(day.find((r) => r.classKey === "1-1").homeroom, "陳老師");
-  assert.strictEqual(gas.call("saveClasses", { classes: [CLASSES[0], CLASSES[0]] }, adminToken).ok, false);
+test("不存在的代碼會被濾掉", () => {
+  const [r] = ok(gas.call("saveRecords", { records: [{ date: "2026-11-19", period: 3, grade: 1, classNo: 2, codes: ["A-1", "Z-9"] }] }, patrolToken));
+  assert.strictEqual(r.codes, "A-1");
 });
 
 test("巡堂人員只看得到、改得到自己的紀錄；管理員可看全部", () => {
-  ok(gas.call("saveRecords", { records: [{ date: "2026-11-20", period: 1, classKey: "1-1", items: ["正常"] }] }, adminToken));
+  ok(gas.call("saveRecords", { records: [{ date: "2026-11-20", period: 1, grade: 1, classNo: 1, codes: ["A-1"] }] }, adminToken));
   const mine = ok(gas.call("listRecords", { from: "2026-11-01", to: "2026-11-31" }, patrolToken));
   assert.ok(mine.every((r) => r.userId === patrolId));
   const all = ok(gas.call("listRecords", { from: "2026-11-01", to: "2026-11-31" }, adminToken));
-  assert.strictEqual(all.length, 4);
+  assert.strictEqual(all.length, 3);
   const adminRec = all.find((r) => r.userName === "王組長");
   assert.strictEqual(gas.call("deleteRecord", { id: adminRec.id }, patrolToken).ok, false);
-  assert.strictEqual(gas.call("saveRecords", { records: [{ ...adminRec, items: ["坐著上課"] }] }, patrolToken).ok, false);
+  assert.strictEqual(gas.call("saveRecords", { records: [{ ...adminRec, codes: ["A-3"] }] }, patrolToken).ok, false);
   // 管理員修改別人的紀錄，紀錄仍屬於原巡堂人員
-  const pRec = all.find((r) => r.userId === patrolId && r.classKey === "1-1");
-  const [edited] = ok(gas.call("saveRecords", { records: [{ ...pRec, items: ["與課表不符"], note: "改上數學" }] }, adminToken));
+  const pRec = all.find((r) => r.userId === patrolId && r.classNo === 1);
+  const [edited] = ok(gas.call("saveRecords", { records: [{ ...pRec, codes: ["A-2", "B-1"] }] }, adminToken));
   assert.strictEqual(edited.userId, patrolId);
   const filtered = ok(gas.call("listRecords", { from: "2026-11-01", to: "2026-11-31", userId: patrolId }, adminToken));
-  assert.strictEqual(filtered.length, 3);
+  assert.strictEqual(filtered.length, 2);
 });
 
 test("刪除紀錄", () => {
   const all = ok(gas.call("listRecords", { from: "2026-11-01", to: "2026-11-31" }, adminToken));
   ok(gas.call("deleteRecord", { id: all[0].id }, adminToken));
-  assert.strictEqual(ok(gas.call("listRecords", { from: "2026-11-01", to: "2026-11-31" }, adminToken)).length, 3);
+  assert.strictEqual(ok(gas.call("listRecords", { from: "2026-11-01", to: "2026-11-31" }, adminToken)).length, 2);
 });
 
-test("設定可修改；巡堂項目不可為空", () => {
+test("設定與事實代碼可修改", () => {
   const s = ok(gas.call("saveSettings", { reportNotes: "第一點\n第二點", duty: JSON.stringify({ 1: patrolId }) }, adminToken));
   assert.strictEqual(s.reportNotes, "第一點\n第二點");
   assert.strictEqual(JSON.parse(ok(gas.call("init", {}, patrolToken)).settings.duty)[1], patrolId);
-  assert.strictEqual(gas.call("saveSettings", { checkItems: " , " }, adminToken).ok, false);
+  const codes = ok(gas.call("saveCodes", { codes: [{ code: "A-1", label: "正常", fact: "按表上課" }, { code: "B-1", label: "專心", fact: "專心" }] }, adminToken));
+  assert.strictEqual(codes.length, 2);
+  assert.strictEqual(gas.call("saveCodes", { codes: [{ code: "A-1", label: "x" }, { code: "A-1", label: "y" }] }, adminToken).ok, false);
 });
 
 test("停用帳號後無法使用；重設密碼生效；變更密碼", () => {
