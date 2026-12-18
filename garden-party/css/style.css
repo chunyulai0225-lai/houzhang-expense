@@ -69,6 +69,12 @@ img { user-select: none; -webkit-user-drag: none; }
   transform-origin: 50% 0; animation: flagFlutter 2.4s ease-in-out infinite; filter: drop-shadow(0 2px 1px rgba(0,0,0,.2)); }
 @keyframes flagFlutter { 0%,100% { transform: rotate(-6deg) scaleX(1); } 50% { transform: rotate(6deg) scaleX(.9); } }
 .hs-leaves { inset: -6%; }
+/* 藍花楹、臘腸樹花瓣飄落 */
+.petals { position: absolute; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; }
+.petals i { position: absolute; top: -4%; width: calc(var(--u)*1.2); height: calc(var(--u)*.8); border-radius: 60% 40% 60% 40%; opacity: .9; animation: petalFall linear infinite; }
+.petals i.purple { background: radial-gradient(circle at 40% 40%, #d1c4e9, #9575cd); }
+.petals i.gold { width: calc(var(--u)*.8); height: calc(var(--u)*.8); border-radius: 50%; background: radial-gradient(circle at 40% 40%, #fff59d, #fbc02d); }
+@keyframes petalFall { 0% { top: -4%; transform: translateX(0) rotate(0); } 25% { transform: translateX(calc(var(--u) * var(--sw))) rotate(120deg); } 50% { transform: translateX(0) rotate(240deg); } 75% { transform: translateX(calc(var(--u) * var(--sw) * -1)) rotate(330deg); } 100% { top: 104%; transform: translateX(0) rotate(420deg); } }
 
 /* 頂端功能列 */
 .hm-top { position: absolute; top: calc(var(--u)*1.1); right: calc(var(--u)*1.5); display: flex; gap: calc(var(--u)*.6); z-index: 20; }
@@ -110,7 +116,9 @@ button.hm-chip:active { transform: translateY(2px); box-shadow: 0 0 0 rgba(0,0,0
 .title-sub::after { right: calc(var(--u)*-1.2); transform: scaleX(-1); }
 .lantern-hang { position: absolute; left: calc(var(--u)*-1.6); top: calc(var(--u)*3.2); width: calc(var(--u)*3.4); z-index: 2; transform-origin: 50% 0; animation: sway 3.2s ease-in-out infinite; filter: drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*.3) rgba(0,0,0,.3)); }
 .lantern-hang svg { width: 100%; display: block; }
-.logo-leaf { position: absolute; right: calc(var(--u)*-.8); top: calc(var(--u)*-1.6); width: calc(var(--u)*4.6); transform: rotate(18deg); filter: drop-shadow(0 calc(var(--u)*.3) calc(var(--u)*.3) rgba(0,0,0,.4)); animation: leafWave 3.6s ease-in-out infinite; }
+.logo-leaf { position: absolute; right: calc(var(--u)*-1.4); top: calc(var(--u)*-1.6); width: calc(var(--u)*7); transform: rotate(18deg); filter: drop-shadow(0 calc(var(--u)*.3) calc(var(--u)*.3) rgba(0,0,0,.4)); animation: leafWave 3.6s ease-in-out infinite; }
+.logo-leaf2 { right: auto; left: calc(var(--u)*2.6); top: calc(var(--u)*-1); width: calc(var(--u)*6); transform: rotate(-12deg); animation: leafWave2 3.2s ease-in-out infinite; }
+@keyframes leafWave2 { 0%,100% { transform: rotate(-12deg); } 50% { transform: rotate(-4deg) translateY(calc(var(--u)*-.2)); } }
 @keyframes leafWave { 0%,100% { transform: rotate(18deg); } 50% { transform: rotate(8deg) translateY(calc(var(--u)*-.2)); } }
 .logo-mascot { position: absolute; right: calc(var(--u)*-8.6); top: calc(var(--u)*6.6); width: calc(var(--u)*10.5); filter: drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*.5) rgba(0,0,0,.45)); animation: mascotBob 4s ease-in-out infinite; }
 @keyframes mascotBob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(calc(var(--u)*-.8)) rotate(2deg); } }

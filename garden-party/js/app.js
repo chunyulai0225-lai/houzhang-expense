@@ -103,6 +103,12 @@
       for (let i = 0; i < 9; i++) s += `<i style="left:${(i * 11.5 + Math.random() * 6) % 100}%;top:${4 + Math.random() * 36}%;animation-delay:${-Math.random() * 60}s;--s:${0.6 + Math.random() * 0.8}"></i>`;
       st.innerHTML = s;
     });
+    // 藍花楹（紫）與臘腸樹（黃）花瓣飄落
+    $$('.petals').forEach((pt) => {
+      let s = '';
+      for (let i = 0; i < 30; i++) s += `<i class="${i % 3 === 2 ? 'gold' : 'purple'}" style="left:${Math.random() * 100}%;animation-duration:${9 + Math.random() * 9}s;animation-delay:${-Math.random() * 18}s;--sw:${(Math.random() * 8 - 4).toFixed(1)}"></i>`;
+      pt.innerHTML = s;
+    });
     // 三角彩旗串
     $$('.lantern-line').forEach((ln) => {
       const cols = ['#e53935', '#ffca28', '#1e88e5', '#43a047', '#ec407a'];
@@ -477,7 +483,7 @@
   function renderCollection() {
     const p = P(), ds = window.ART.dolls;
     $('#colCount').textContent = `${Object.keys(p.dolls).length} / ${ds.length}`;
-    const groups = { 全部: () => true, 美食: (d) => d.id <= 30, 動物: (d) => /黑熊|石虎|藍鵲|帝雉|鮭|鹿|穿山甲|龜|海豚|琵鷺|獼猴|五色鳥|山羌|蝶|蟹|水獺|鱟|蜂虎|戴勝/.test(d.name), 金門: (d) => /金門|莒光|水獺|鱟|蜂虎|戴勝|廣東粥|烈嶼|燒餅|翟山/.test(d.name), '后庄・園遊會': (d) => /后庄|園遊會|學扶/.test(d.name), SSR: (d) => d.rare === 'SSR' };
+    const groups = { 全部: () => true, 美食: (d) => d.id <= 30, 動物: (d) => /黑熊|石虎|藍鵲|帝雉|鮭|鹿|穿山甲|龜|海豚|琵鷺|獼猴|五色鳥|山羌|蝶|蟹|水獺|鱟|蜂虎|戴勝/.test(d.name), 金門: (d) => /金門|莒光|水獺|鱟|蜂虎|戴勝|廣東粥|烈嶼|燒餅|翟山/.test(d.name), '后庄・園遊會': (d) => /后庄|園遊會|學扶|藍花楹|臘腸樹/.test(d.name), SSR: (d) => d.rare === 'SSR' };
     $('#colFilter').innerHTML = Object.keys(groups).map((g) => `<button class="chip ${g === colFilter ? 'on' : ''}" data-g="${g}">${g}</button>`).join('');
     $$('#colFilter .chip').forEach((b) => (b.onclick = () => { colFilter = b.dataset.g; renderCollection(); }));
     $('#colGrid').innerHTML = ds.filter(groups[colFilter]).map((d) => {

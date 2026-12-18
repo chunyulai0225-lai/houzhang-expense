@@ -25,10 +25,27 @@
     win += `<rect x="${24 + c * 54}" y="${78 + r * 62}" width="34" height="36" rx="3" fill="${shine ? '#bfe6ff' : '#8cc9ef'}"/><path d="M${28 + c * 54} ${110 + r * 62} l14 -28 h8 l-14 28z" fill="#fff" opacity=".45"/><rect x="${24 + c * 54}" y="${94 + r * 62}" width="34" height="2" fill="#6a8fa8" opacity=".5"/>`;
   }
   const tree = (x, y, s, c1, c2) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-6" y="0" width="12" height="70" fill="#6d4c33"/><circle cx="0" cy="-20" r="52" fill="${c2}"/><circle cx="-34" cy="6" r="38" fill="${c2}"/><circle cx="34" cy="4" r="40" fill="${c2}"/><circle cx="-10" cy="-34" r="34" fill="${c1}"/><circle cx="24" cy="-12" r="28" fill="${c1}" opacity=".8"/></g>`;
+  // 后庄特色樹：藍花楹（紫藍色花海）與臘腸樹（垂掛金黃花串）
+  const jacaranda = (x, y, s) => {
+    let dots = '';
+    for (let i = 0; i < 26; i++) dots += `<circle cx="${-60 + rnd() * 120}" cy="${-70 + rnd() * 90}" r="${3 + rnd() * 3}" fill="${['#d1c4e9', '#b39ddb', '#ede7f6'][i % 3]}"/>`;
+    return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-6 70 L-4 0 Q-30 -20 -40 -30 M-4 0 Q20 -20 34 -36 M-2 10 L2 -50" stroke="#5d4037" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <circle cx="0" cy="-30" r="54" fill="#8e70d0"/><circle cx="-40" cy="-4" r="38" fill="#7e57c2"/><circle cx="40" cy="-6" r="40" fill="#9575cd"/><circle cx="-14" cy="-52" r="34" fill="#a283e0"/><circle cx="24" cy="-40" r="28" fill="#b39ddb" opacity=".85"/>${dots}</g>`;
+  };
+  const goldenShower = (x, y, s) => {
+    let chains = '';
+    for (let i = 0; i < 11; i++) {
+      const cx = -66 + i * 13 + rnd() * 6, cy = -10 + rnd() * 26, len = 4 + Math.floor(rnd() * 4);
+      for (let k = 0; k < len; k++) chains += `<circle cx="${cx + (k % 2 ? 2 : -2)}" cy="${cy + k * 9}" r="${6 - k * 0.6}" fill="${k % 2 ? '#fdd835' : '#ffeb3b'}" stroke="#f9a825" stroke-width="1"/>`;
+    }
+    return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-6" y="0" width="12" height="70" fill="#6d4c33"/>
+      <circle cx="0" cy="-30" r="50" fill="#5aa83f"/><circle cx="-38" cy="-8" r="34" fill="#4e9a37"/><circle cx="38" cy="-8" r="36" fill="#62b346"/>${chains}
+      <rect x="44" y="0" width="6" height="56" rx="3" fill="#5d4037"/><rect x="-52" y="4" width="6" height="48" rx="3" fill="#5d4037"/></g>`;
+  };
   const school = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs>
     <linearGradient id="hsWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3df"/><stop offset="1" stop-color="#f2d2a8"/></linearGradient>
     <linearGradient id="hsSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2b98a"/><stop offset="1" stop-color="#c99a6c"/></linearGradient></defs>
-    ${tree(700, 300, 1.2, '#6cc04a', '#3f9a3c')}${tree(1460, 290, 1.3, '#6cc04a', '#3f9a3c')}
+    ${jacaranda(130, 400, 1.8)}${goldenShower(470, 420, 1.7)}${jacaranda(700, 300, 1.2)}${goldenShower(1460, 290, 1.3)}
     <g transform="translate(770 90)">
       <polygon points="620,40 680,70 680,330 620,330" fill="url(#hsSide)"/>
       <rect x="0" y="40" width="620" height="300" fill="url(#hsWall)"/>
@@ -38,7 +55,7 @@
       <g transform="translate(310 6)"><rect x="-120" y="-30" width="240" height="64" rx="8" fill="#fffdf5" stroke="#c0603a" stroke-width="6"/><rect x="-120" y="22" width="240" height="12" rx="4" fill="#f4d9b8"/>
         <text x="0" y="18" text-anchor="middle" font-size="42" font-weight="900" fill="#b3261e" letter-spacing="10">后庄國小</text></g>
     </g>
-    ${tree(560, 380, 0.9, '#5bb043', '#368a36')}${tree(1560, 360, 1, '#5bb043', '#368a36')}</svg>`;
+    ${goldenShower(560, 380, 0.9)}${jacaranda(1560, 360, 1)}</svg>`;
 
   /* ---------- 三角彩旗串（HTML 旗子，隨風擺動） ---------- */
   const lights = () => {
@@ -87,6 +104,13 @@
   const leafC = (x, y, r, s, c) => `<ellipse cx="${x}" cy="${y}" rx="${46 * s}" ry="${16 * s}" transform="rotate(${r} ${x} ${y})" fill="${c}"/>`;
   let lv = '';
   [[40, 860, -30, 1.4], [110, 880, -60, 1.2], [20, 800, 10, 1.1], [170, 900, -80, 1.3], [80, 940, -20, 1.5], [1560, 860, 210, 1.4], [1500, 900, 240, 1.2], [1590, 790, 190, 1.1], [30, 30, 30, 1.1], [90, 10, 60, 1], [10, 90, -10, 1.2]].forEach(([x, y, r, s], i) => { lv += leafC(x, y, r, s, ['#2f6b2c', '#3f8a35', '#24561f'][i % 3]); });
+  // 前景改成藍花楹花團（左上、左下）與垂下的臘腸樹花串（右上）
+  lv = '';
+  const purple = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${['#8e70d0', '#7e57c2', '#a283e0', '#b39ddb'][Math.floor(rnd() * 4)]}"/>`;
+  [[30, 40, 60], [110, 10, 50], [0, 120, 46], [60, 880, 56], [150, 900, 44], [0, 820, 40]].forEach(([x, y, r]) => { lv += purple(x, y, r); for (let i = 0; i < 8; i++) lv += purple(x - r + rnd() * 2 * r, y - r + rnd() * 2 * r, 6 + rnd() * 8); });
+  [[1480, 0], [1530, 0], [1575, 0], [1430, 0]].forEach(([x, y], j) => { const n = 7 + j % 3; for (let k = 0; k < n; k++) lv += `<circle cx="${x + (k % 2 ? 5 : -5)}" cy="${y + 20 + k * 22}" r="${14 - k}" fill="${k % 2 ? '#fdd835' : '#ffeb3b'}" stroke="#f9a825" stroke-width="2"/>`; });
+  lv += `<path d="M1380 -10 Q1500 30 1620 10" stroke="#5d4037" stroke-width="14" fill="none"/>`;
+  [[1500, 880, 20], [1560, 860, 0], [1590, 900, -20]].forEach(([x, y, r]) => { lv += `<ellipse cx="${x}" cy="${y}" rx="40" ry="16" transform="rotate(${r} ${x} ${y})" fill="#4e9a37"/>`; });
   const leaves = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${lv}</svg>`;
 
   A.home = { far, school, lights, street, leaves };
