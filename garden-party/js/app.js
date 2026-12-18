@@ -13,10 +13,11 @@
 
   /* ---------- 版面縮放：16:9 舞台 ---------- */
   function fit() {
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const vw = document.documentElement.clientWidth || window.innerWidth, vh = document.documentElement.clientHeight || window.innerHeight;
     const w = Math.min(vw, (vh * 16) / 9), hgt = (w * 9) / 16;
     const f = $('#frame');
     f.style.width = w + 'px'; f.style.height = hgt + 'px';
+    f.style.left = (vw - w) / 2 + 'px'; f.style.top = (vh - hgt) / 2 + 'px';
     document.documentElement.style.setProperty('--u', w / 100 + 'px');
   }
   window.addEventListener('resize', fit);

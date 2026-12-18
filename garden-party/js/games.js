@@ -5,6 +5,17 @@
 (function () {
   'use strict';
   const $ = (s, p = document) => p.querySelector(s);
+  // 點選答案：手指／滑鼠一按下就判定（pointerdown），不等放開。
+  // 平板上的 click 要等手指離開才觸發，答案會移動的遊戲（撈魚、射氣球）可能已換成旁邊的目標，
+  // 瀏覽器也會把點擊「吸附」到附近的按鈕；兩人同時點（PK）時 click 也容易互相干擾。
+  const onTap = (el, fn) => {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      fn();
+    });
+    el.addEventListener('click', (e) => { if (e.detail === 0) fn(); }); // 鍵盤 Enter／空白鍵
+  };
   const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -203,7 +214,7 @@
         const m = h('button', 'mole target', `<div class="mole-body">${ART().mole3d(i)}<div class="dizzy-ring"><i>⭐</i><i>✨</i><i>⭐</i></div></div><span class="opt-label">${r.keyHint(i)}${T(o)}</span>`);
         m.style.cssText = `--p1:${p1};--p2:${p2}`;
         m.querySelector('.lids').style.animationDelay = -rand(0, 4) + 's';
-        m.onclick = () => r.choose(i, m);
+        onTap(m, () => r.choose(i, m));
         hl.querySelector('.mole-wrap').appendChild(m);
         setTimeout(() => hl.classList.add('up'), 120 + i * 130);
         return m;
@@ -322,7 +333,7 @@
         const [c1, c2] = bottleColors[i], [x, y, s] = RING_POS[i];
         const b = h('button', 'bottle target', `<div class="bottle-img"><div class="bt-shadow"></div>${ART().bottle3d(c1, c2)}</div><span class="opt-label">${r.keyHint(i)}${T(o)}</span>`);
         b.style.cssText = `left:${x}%;top:${y}%;--s:${s};animation-delay:${i * 0.08}s;z-index:${s === 1 ? 2 : 1}`;
-        b.onclick = () => r.choose(i, b);
+        onTap(b, () => r.choose(i, b));
         row.appendChild(b);
         return b;
       });
@@ -386,7 +397,7 @@
       r.targets = q.opts.map((o, i) => {
         const b = h('button', 'hoop target', `<span class="opt-label">${r.keyHint(i)}${T(o)}</span><div class="hoop-img">${ART().hoopBack}<div class="hoop-ball"></div>${ART().hoopFront}</div>`);
         b.style.animationDelay = -i * 0.7 + 's';
-        b.onclick = () => r.choose(i, b);
+        onTap(b, () => r.choose(i, b));
         row.appendChild(b);
         return b;
       });
@@ -465,7 +476,7 @@
         b.dataset.c = cols[i][0];
         b.style.animationDelay = -rand(0, 3) + 's';
         b.style.animationDuration = rand(2.6, 3.6) + 's';
-        b.onclick = () => r.choose(i, b);
+        onTap(b, () => r.choose(i, b));
         row.appendChild(b);
         return b;
       });
@@ -538,7 +549,7 @@
         f.style.animationDuration = rand(16, 22) + 's';
         f.style.animationDelay = -rand(0, 14) + 's';
         f.style.setProperty('--ds', [0.8, 0.88, 0.96, 1.04][i]); // 上面的魚遠、下面的魚近
-        f.onclick = () => r.choose(i, f);
+        onTap(f, () => r.choose(i, f));
         lane.appendChild(f); lanes.appendChild(lane);
         return f;
       });
@@ -629,7 +640,7 @@
       r.targets = q.opts.map((o, i) => {
         const d = ds[Math.floor(Math.random() * ds.length)];
         const b = h('button', 'prize-doll target', `<div class="doll-img">${ART().doll(d, { uid: 'q' + i + r.side + r.i })}</div><span class="opt-label">${r.keyHint(i)}${T(o)}</span>`);
-        b.onclick = () => r.choose(i, b);
+        onTap(b, () => r.choose(i, b));
         row.appendChild(b);
         return b;
       });
