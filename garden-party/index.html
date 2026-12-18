@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>后庄國小｜學習扶助園遊會</title>
+<meta name="description" content="后庄國小學習扶助園遊會：打地鼠、套圈圈、投籃機、射氣球、撈魚、夾娃娃，答對才能得分！數學 3～6 年級與英語練習。">
+<meta name="theme-color" content="#4fc3f7">
+<link rel="icon" href="assets/mascot.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=7">
+</head>
+<body>
+<div id="frame">
+
+  <!-- ============ 首頁 ============ -->
+  <section id="home" class="screen active">
+    <!-- 立體園遊會操場（滑鼠移動時各層視差） -->
+    <div class="hs" id="homeScene" aria-hidden="true">
+      <div class="hs-layer hs-sky" style="--d:.04"><div class="stars clouds"></div><div class="sun"></div></div>
+      <div class="hs-layer hs-far" style="--d:.1"></div>
+      <div class="hs-layer hs-school" style="--d:.16"></div>
+      <div class="hs-layer hs-lights" style="--d:.28"></div>
+      <div class="hs-layer hs-street" style="--d:.4"></div>
+      <div class="hs-layer hs-leaves" style="--d:.9"></div>
+    </div>
+
+    <div class="hm-top">
+      <span class="hm-chip coin-chip" title="扭蛋幣">🪙 <b id="coinCount">0</b></span>
+      <button class="hm-chip" id="btnSound"><i>🔊</i><span>音效：開</span></button>
+      <button class="hm-chip" data-open="help"><i>❓</i>遊戲說明</button>
+      <button class="hm-chip" data-open="settings"><i>⚙️</i>設定</button>
+      <button class="hm-chip player-chip" id="playerChip" title="切換玩家"><i>👤</i><b id="playerName">訪客</b></button>
+    </div>
+
+    <header class="hm-logo">
+      <div class="lantern-hang"></div>
+      <div class="logo-sign">
+        <div class="bulbs"></div>
+        <img class="logo-leaf" src="assets/balloons.svg" alt="">
+        <div class="title-school">后庄國小・學習扶助</div>
+        <h1 class="title-main" id="titleMain">學扶園遊會</h1>
+        <div class="title-sub">玩遊戲・練學習・一起變更強！</div>
+      </div>
+      <img class="logo-mascot" src="assets/mascot.svg" alt="后庄氣球寶寶">
+      <div class="vision"><span class="v v1">快樂學習</span><span class="v v2">動手體驗</span><span class="v v3">分享合作</span><span class="v v4">歡喜同樂</span></div>
+    </header>
+
+    <button class="hm-collect" data-open="collection">
+      <img src="assets/balloons.svg" alt="">
+      <span><small>我的收藏</small><b id="colMini">0 / 100</b></span><i>›</i>
+    </button>
+
+    <div class="hm-kids"><img class="kid kid-boy" src="assets/boy.png" alt="后庄男孩"><img class="kid kid-girl" src="assets/girl.png" alt="后庄女孩"></div>
+
+    <div class="hm-cta">
+      <button class="btn-start" id="btnStart"><span class="play">▶</span>開始遊戲</button>
+      <button class="btn-pk" id="btnPK"><i>👥</i>PK 對戰<i>⚔️</i></button>
+      <div class="hm-minis">
+        <button class="mini" id="btnPick"><i>📚</i>自由選題</button>
+        <button class="mini" data-open="gacha"><i>🎰</i>扭蛋機</button>
+        <button class="mini" data-open="records"><i>📒</i>錯題本</button>
+        <button class="mini" data-open="board"><i>🏆</i>排行榜</button>
+      </div>
+    </div>
+
+    <div class="hm-mascot">
+      <div class="speech">一起來逛園遊會，<br>用遊戲練習數學和英語吧！</div>
+      <img src="assets/mascot.svg" alt="">
+    </div>
+
+    <main class="booth-cab">
+      <div class="cab-banner"><span>🎪 園遊會遊戲攤位</span><small>（共 6 款學習遊戲）</small></div>
+      <div class="booths" id="gameTiles"></div>
+      <div class="cab-foot" id="bankCount">題庫 0 題</div>
+    </main>
+
+    <section class="hm-pk">
+      <div class="pk-ribbon">⚔️ 雙隊 PK 對戰</div>
+      <div class="pk-team blue"><img src="assets/boy.png" alt=""><div><b class="pk-name" id="pkNameL">后庄藍隊</b><span>上次積分 <em id="pkScoreL">—</em></span></div></div>
+      <div class="pk-vsbadge">VS</div>
+      <div class="pk-team red"><div><b class="pk-name" id="pkNameR">后庄紅隊</b><span>上次積分 <em id="pkScoreR">—</em></span></div><img src="assets/girl.png" alt=""></div>
+      <button class="pk-go" id="btnPK2">進入 PK 對戰 ▶</button>
+    </section>
+  </section>
+
+  <!-- ============ 遊戲畫面 ============ -->
+  <section id="play" class="screen">
+    <div class="play-host" id="playHost"></div>
+    <div class="pk-center" id="pkCenter" hidden>
+      <div class="pk-vs">VS</div>
+      <div class="pk-clock" id="pkClock">3:00</div>
+      <button class="pk-quit" id="pkQuit">✕ 結束</button>
+    </div>
+  </section>
+
+  <!-- ============ 扭蛋機 ============ -->
+  <section id="gacha" class="screen">
+    <div class="sky"><div class="stars clouds"></div><div class="sun"></div></div>
+    <div class="lantern-line bunting top"></div>
+    <div class="sub-head"><button class="back" data-back>← 回首頁</button><h2>🎰 后庄扭蛋機</h2><span class="coin-chip big">🪙 <b class="coinCount">0</b></span></div>
+    <div class="gacha-wrap">
+      <div class="gacha-machine" id="gachaMachine"></div>
+      <div class="gacha-side">
+        <p class="gacha-tip">每答對 1 題得到 1 枚扭蛋幣 🪙<br><b>5 枚</b>可以轉一次扭蛋！</p>
+        <button class="btn-gacha" id="btnGacha">轉一次（🪙5）</button>
+        <p class="gacha-progress" id="gachaProgress">已收集 0 / 100</p>
+        <button class="btn-secondary" data-open="collection">🧸 看圖鑑</button>
+        <img class="gacha-kid" src="assets/girl.png" alt="">
+      </div>
+    </div>
+    <div class="capsule-stage" id="capsuleStage" hidden></div>
+  </section>
+
+  <!-- ============ 圖鑑 ============ -->
+  <section id="collection" class="screen paper">
+    <div class="sub-head"><button class="back" data-back>← 回首頁</button><h2>🧸 台灣・金門特色娃娃圖鑑</h2><span class="col-count" id="colCount">0 / 100</span></div>
+    <div class="col-filter" id="colFilter"></div>
+    <div class="col-grid" id="colGrid"></div>
+  </section>
+
+  <!-- ============ 紀錄・錯題本 ============ -->
+  <section id="records" class="screen paper">
+    <div class="sub-head"><button class="back" data-back>← 回首頁</button><h2>📒 練習紀錄・錯題本</h2>
+      <div class="tabs"><button class="tab active" data-tab="wrong">錯題本</button><button class="tab" data-tab="hist">練習紀錄</button><button class="tab" data-tab="stat">單元分析</button></div>
+    </div>
+    <div class="rec-body" id="recBody"></div>
+  </section>
+
+  <!-- ============ 排行榜 ============ -->
+  <section id="board" class="screen paper">
+    <div class="sub-head"><button class="back" data-back>← 回首頁</button><h2>🏆 排行榜</h2><div class="tabs" id="boardTabs"></div></div>
+    <div class="board-body" id="boardBody"></div>
+  </section>
+
+  <!-- 對話框 -->
+  <div class="modal" id="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+  <div class="zoom" id="zoom" hidden><div class="zoom-inner" id="zoomInner"></div><p>點一下任何地方關閉</p></div>
+  <div class="rest" id="rest" hidden>
+    <div class="rest-card">
+      <img src="assets/boy.png" alt="" class="rest-kid l"><img src="assets/girl.png" alt="" class="rest-kid r">
+      <h2>休息一下吧！</h2>
+      <p>已經玩了 15 分鐘囉，讓眼睛和身體休息 5 分鐘。</p>
+      <div class="rest-clock" id="restClock">5:00</div>
+      <ul class="rest-tips"><li>👀 看看遠方的綠色植物</li><li>🙆 站起來伸伸懶腰</li><li>💧 喝一口水</li></ul>
+      <button class="rest-unlock" id="restUnlock">老師解除</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="rotate-hint">請把裝置轉成橫向 📱↻</div>
+</div>
+
+<script src="js/questions.js?v=7"></script>
+<script src="js/art.js?v=7"></script>
+<script src="js/art3d.js?v=7"></script>
+<script src="js/home-art.js?v=7"></script>
+<script src="js/sound.js?v=7"></script>
+<script src="js/zhuyin.js?v=7"></script>
+<script src="js/games.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
+</body>
+</html>
