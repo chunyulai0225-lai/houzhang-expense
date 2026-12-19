@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>評語小助手</title>
+<meta name="description" content="評語小助手：導師專區勾選特質產生期末評語，科任專區以星等快速產生各科學習評語。">
+<meta name="theme-color" content="#6f4fb8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💜</text></svg>">
+<link rel="stylesheet" href="css/style.css?v=5">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <span class="petal p1"></span><span class="petal p2"></span><span class="petal p3"></span><span class="petal p4"></span><span class="petal p5"></span>
+    </div>
+    <div>
+      <h1>評語小助手</h1>
+      <p class="sub">導師、科任都能用的期末評語產生器</p>
+    </div>
+  </div>
+  <nav class="zones" role="tablist">
+    <button class="zone-btn active" data-zone="homeroom" role="tab">
+      <span class="zi">🏫</span><span><b>導師專區</b><small>勾選特質・寫給孩子或家長</small></span>
+    </button>
+    <button class="zone-btn" data-zone="subject" role="tab">
+      <span class="zi">🎒</span><span><b>科任專區</b><small>星等評分・多班級快速產生</small></span>
+    </button>
+  </nav>
+</header>
+
+<div class="notice-wrap">
+  <aside class="notice" id="notice">
+    <div class="notice-text">
+      <p class="notice-main">🔒 <b>資料只存在這台電腦的瀏覽器裡</b>，不會上傳到任何地方，其他老師在自己的電腦上看不到。</p>
+      <ul id="noticeMore">
+        <li>⚠️ <b>使用共用電腦</b>（辦公室、教室電腦）時：用完請先「匯出 Excel」備份，再按「🧹 清除所有資料」，以免下一位使用者看到學生資料。</li>
+        <li>💾 換電腦、換瀏覽器或清除瀏覽紀錄後，資料就不見了，<b>寫完記得匯出</b>。</li>
+        <li>✏️ 產生的評語僅供參考，<b>請依孩子的實際狀況潤飾</b>後再使用。</li>
+      </ul>
+    </div>
+    <div class="notice-act">
+      <button class="danger-ghost sm" id="clearAll">🧹 清除所有資料</button>
+      <button class="link-btn" id="noticeToggle">收合提醒</button>
+    </div>
+  </aside>
+</div>
+
+<main>
+  <!-- ================= 導師專區 ================= -->
+  <section id="homeroom" class="zone active">
+    <div class="settings card">
+      <label>班級<input id="hrClass" placeholder="例：五年二班" maxlength="20"></label>
+      <label>語氣風格
+        <select id="hrTone"></select>
+        <small id="hrToneDesc" class="tone-desc"></small>
+      </label>
+      <label>對象
+        <select id="hrVoice"><option value="you">對孩子說（你）</option><option value="third">寫給家長（第三人稱）</option></select>
+      </label>
+      <label>年段
+        <select id="hrGrade"><option value="low">低年級</option><option value="mid" selected>中年級</option><option value="high">高年級</option></select>
+      </label>
+      <label>長度
+        <select id="hrLen"><option value="short">精簡</option><option value="mid" selected>適中</option><option value="long">詳盡</option></select>
+      </label>
+      <label>稱呼
+        <select id="hrName"><option value="given">只叫名字（小明）</option><option value="full">全名（王小明）</option></select>
+      </label>
+      <label>字數上限<input id="hrLimit" type="number" min="0" step="10" placeholder="不限" title="成績單有字數限制時填寫，超過會提醒"></label>
+    </div>
+
+    <div class="hr-layout">
+      <aside class="card roster">
+        <div class="roster-head">
+          <h2>學生名單 <span id="hrCount" class="pill">0</span></h2>
+          <button class="ghost sm" id="hrImportToggle">＋ 匯入</button>
+        </div>
+        <div id="hrImportBox" class="import-box">
+          <textarea id="hrImportText" rows="6" placeholder="一行一位，可含座號：&#10;1 王小明&#10;2 林小美&#10;（可直接從 Excel 複製貼上）"></textarea>
+          <div class="row">
+            <button class="primary sm" id="hrImportBtn">加入名單</button>
+            <button class="ghost sm" id="hrSample">放入範例</button>
+          </div>
+        </div>
+        <ol id="hrList" class="stu-list"></ol>
+        <p class="hint" id="hrEmpty">還沒有學生，先按「＋ 匯入」貼上名單吧！</p>
+      </aside>
+
+      <section class="card editor" id="hrEditor">
+        <div class="editor-head">
+          <button class="icon-btn" id="hrPrev" title="上一位（Alt+←）">‹</button>
+          <div class="who"><span id="hrSeat" class="seat"></span><h2 id="hrWho">—</h2></div>
+          <button class="icon-btn" id="hrNext" title="下一位（Alt+→）">›</button>
+        </div>
+        <p class="legend"><span class="chip demo">優點</span><span class="chip demo growth">期許</span> 點選符合的特質，不選也能用「老師補充」自己寫。</p>
+        <div id="hrTraits" class="traits"></div>
+        <div id="hrHint" class="trait-hint">💡 滑過或點選任一項目，這裡會說明它指的是什麼，並預覽會寫成的句子。</div>
+        <label class="note-label">老師補充：寫一件這孩子的具體小事，評語最不像機器產生（會放在評語前段）
+          <input id="hrNote" placeholder="例：運動會跑大隊接力最後一棒、每天幫忙替班上的植物澆水">
+        </label>
+        <div class="row gen-row">
+          <button class="primary" id="hrGen">✨ 產生評語</button>
+          <button class="ghost" id="hrReroll" title="同樣的特質，換一種說法">🎲 換個說法</button>
+          <button class="ghost" id="hrClear">清除勾選</button>
+        </div>
+        <div class="out-wrap">
+          <textarea id="hrOut" rows="6" placeholder="評語會出現在這裡，也可以直接修改。"></textarea>
+          <div class="out-foot">
+            <span id="hrChars" class="chars">0 字</span>
+            <button class="ghost sm" id="hrCopy">📋 複製</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="bulk card">
+      <div>
+        <b>全班整理</b>
+        <span class="hint">已完成 <span id="hrDone">0</span> / <span id="hrTotal">0</span> 位</span>
+      </div>
+      <div class="row">
+        <button class="ghost" id="hrGenAll" title="為有勾選特質但還沒有評語的學生產生">⚡ 一次產生未完成的</button>
+        <button class="ghost" id="hrOverview">👀 全班總覽</button>
+        <button class="ghost" id="hrCopyAll">📋 複製全部</button>
+        <button class="primary" id="hrExport">⬇ 匯出 Excel (CSV)</button>
+        <button class="danger-ghost" id="hrReset">清空全班</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 科任專區 ================= -->
+  <section id="subject" class="zone">
+    <div class="card class-bar">
+      <div class="class-pick">
+        <label>目前班級
+          <select id="sjSet"></select>
+        </label>
+        <button class="primary sm" id="sjNewBtn">＋ 新增班級</button>
+        <button class="danger-ghost sm" id="sjDel">刪除此班</button>
+      </div>
+      <div class="settings inline">
+        <label>語氣風格
+          <select id="sjTone"></select>
+          <small id="sjToneDesc" class="tone-desc"></small>
+        </label>
+        <label>對象
+          <select id="sjVoice"><option value="third">寫給家長（第三人稱）</option><option value="you">對孩子說（你）</option></select>
+        </label>
+        <label>稱呼
+          <select id="sjName"><option value="given">只叫名字</option><option value="full">全名</option><option value="none">不用稱呼（中立）</option></select>
+        </label>
+        <label>字數上限<input id="sjLimit" type="number" min="0" step="10" placeholder="不限"></label>
+      </div>
+    </div>
+
+    <div id="sjNewPanel" class="card new-panel" hidden>
+      <h2>① 選擇任教科目</h2>
+      <p class="hint">每個科目有自己的評量面向，例如國語是「閱讀理解、寫作表達」，體育是「運動技能、運動精神」。</p>
+      <div id="sjSubjects" class="subject-grid"></div>
+      <p id="sjDimPreview" class="dim-preview">👆 先點選一個科目，這裡會顯示該科的評量面向。</p>
+      <h2>② 填寫班級與名單</h2>
+      <p class="hint">每個「科目＋班級」會分開保存，可隨時切換；同一科教好幾班，就建好幾個。</p>
+      <div class="new-fields">
+        <label id="sjCustomWrap" hidden><span id="sjCustomLabel">名稱</span><input id="sjCustom"></label>
+        <label>班級<input id="sjClassName" placeholder="例：四年一班"></label>
+        <label class="grow">學生名單（一行一位，可含座號）
+          <textarea id="sjNames" rows="5" placeholder="1 王小明&#10;2 林小美"></textarea>
+        </label>
+      </div>
+      <div class="row">
+        <button class="primary" id="sjCreate">建立班級</button>
+        <button class="ghost" id="sjCancel">取消</button>
+      </div>
+    </div>
+
+    <div id="sjEmpty" class="card empty-state">
+      <div class="big">🎒</div>
+      <p>科任老師通常一次要寫好幾個班。<br>按「＋ 新增班級」，選好科目、貼上名單就能開始。<br>每個科目都有自己的評量面向。</p>
+    </div>
+
+    <div id="sjMain" class="card" hidden>
+      <div class="sj-title">
+        <h2><span id="sjSubjIcon"></span> <span id="sjTitle"></span></h2>
+        <p class="hint">點格子循環切換 <b class="lv lv2">良</b> → <b class="lv lv3">優</b> → <b class="lv lv1">加油</b>；點欄位標題可整欄設定。預設全部為「良」。</p>
+      </div>
+      <div class="table-wrap">
+        <table class="grid" id="sjTable"></table>
+      </div>
+      <div class="bulk">
+        <div><b>本班</b> <span class="hint">已完成 <span id="sjDone">0</span> / <span id="sjTotal">0</span> 位</span></div>
+        <div class="row">
+          <button class="ghost" id="sjAddStu">＋ 加學生</button>
+          <button class="primary" id="sjGenAll">✨ 全班產生</button>
+          <button class="ghost" id="sjCopyAll">📋 複製全部</button>
+          <button class="primary" id="sjExport">⬇ 匯出 Excel (CSV)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  🔒 資料只存在這台電腦的瀏覽器裡，不會上傳。共用電腦用完請匯出後按「清除所有資料」。・句庫為自編，產生後請老師再依孩子狀況潤飾 💜
+</footer>
+
+<!-- 總覽 -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-box card">
+    <div class="modal-head">
+      <h2 id="modalTitle">全班總覽</h2>
+      <button class="icon-btn" id="modalClose">✕</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="js/data.js?v=6"></script>
+<script src="js/styles.js?v=4"></script>
+<script src="js/subjects.js?v=3"></script>
+<script src="js/app.js?v=7"></script>
+</body>
+</html>
