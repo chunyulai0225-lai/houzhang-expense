@@ -67,6 +67,9 @@
     .nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
     .nav-item.active { background: var(--accent); color: white; font-weight: 600; }
     .nav-item .ico { font-size: 14px; min-width: 18px; }
+    .login-tool-link { display: block; margin-top: 14px; padding: 9px 10px; border-radius: 8px; text-align: center;
+      font-size: 13px; color: #5b3fa6; background: #f3eefc; text-decoration: none; transition: background 0.15s; }
+    .login-tool-link:hover { background: #e7defa; }
     #mainContent { margin-left: var(--sidebar-w); flex: 1; padding: 24px; }
 
     /* ===== CARDS ===== */
@@ -192,6 +195,7 @@
     </div>
     <div class="login-error" id="pwError">密碼錯誤，請重試</div>
     <button class="btn btn-primary btn-full" onclick="doLogin()">登入系統</button>
+    <a class="login-tool-link" href="comment-helper/" target="_blank" rel="noopener">💜 評語小助手（導師／科任期末評語，免登入）</a>
   </div>
 </div>
 
@@ -229,6 +233,9 @@
       <div class="nav-item" data-page="attendance" onclick="go('attendance')"><span class="ico">📝</span>學生點名單</div>
       <div class="nav-item" data-page="rpt-acct" onclick="go('rpt-acct')"><span class="ico">🖨</span>主計版報表</div>
       <div class="nav-item" data-page="rpt-cash" onclick="go('rpt-cash')"><span class="ico">💳</span>出納版報表</div>
+
+      <div class="nav-section">教學小工具</div>
+      <a class="nav-item" href="comment-helper/" target="_blank" rel="noopener" style="text-decoration:none"><span class="ico">💜</span>評語小助手 ↗</a>
 
       <div style="margin-top:16px; padding: 0 4px;">
         <div class="nav-item" onclick="doLogout()"><span class="ico">🚪</span>登出</div>
