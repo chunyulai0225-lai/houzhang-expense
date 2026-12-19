@@ -1,4 +1,4 @@
-/* 后庄國小｜評語小助手 — 主程式（純前端，資料存在 localStorage） */
+/* 評語小助手 — 主程式（純前端，資料存在 localStorage） */
 (function () {
   'use strict';
 
@@ -77,12 +77,14 @@
     return function (sentence) {
       let out = sentence.replace(/\{N\}/g, nm);
       // 句首（可帶「此外，」這類轉折詞）
-      out = out.replace(/^((?:[^，。{}]{1,8}[，：])?)\{S\}(?!的)/, (m, pre) => {
+      out = out.replace(/^((?:[^，。{}]{1,12}[，：])?)\{S\}(的?)/, (m, pre, de) => {
         let who = cycle[i++ % cycle.length];
+        // 「{S}的…」不能省略主詞，改用輪替中的下一個稱呼
+        while (de && !who) who = cycle[i++ % cycle.length];
         // 省略主詞時，轉折詞後直接接述語即可；完全沒有前文時一定要說主詞
         if (!who && !named && voice !== 'you') who = nm;
         if (who === nm) named = true;
-        return pre + who;
+        return pre + who + de;
       });
       const pron = voice === 'you' ? '你' : (named ? '孩子' : nm);
       if (voice !== 'you' && out.includes('{S}')) named = true;
@@ -133,7 +135,7 @@
    *                       導師專區
    * ====================================================== */
   const HR_KEY = 'ch_homeroom_v1';
-  const hr = load(HR_KEY, { cls: '', voice: 'you', grade: 'mid', len: 'mid', nameMode: 'given', limit: '', students: [], sel: null });
+  const hr = load(HR_KEY, { cls: '', tone: 'warm', voice: 'you', grade: 'mid', len: 'mid', nameMode: 'given', limit: '', students: [], sel: null });
   const saveHR = () => localStorage.setItem(HR_KEY, JSON.stringify(hr));
   const TRAIT_MAP = {};
   HOMEROOM_CATS.forEach((c) => c.traits.forEach((t) => { TRAIT_MAP[t.id] = { ...t, cat: c.id }; }));
@@ -146,19 +148,24 @@
     const seed = stu.seed;
     const nm = callName(stu.name, hr.nameMode);
     const voice = hr.voice;
+    const tone = TONES.some((x) => x.id === hr.tone) ? hr.tone : 'warm';
+    if (tone === 'brief') return hrGenerateBrief(stu, sel, note, nm);
+    const textsOf = (t) => tone === 'warm' ? t.t : TRAIT_TONES[t.id][tone === 'formal' ? 'f' : 'p'];
+    const opens = tone === 'warm' ? HOMEROOM_OPEN[voice] : TONE_OPEN[tone][voice];
+    const closes = tone === 'warm' ? HOMEROOM_CLOSE[voice][hr.grade] : TONE_CLOSE[tone][voice][hr.grade];
     const caps = { short: [2, 1], mid: [5, 2], long: [99, 99] }[hr.len];
     const pos = sel.filter((t) => !t.growth).slice(0, caps[0]);
     const grow = sel.filter((t) => t.growth).slice(0, caps[1]);
 
     const pieces = [];
     const useOpen = hr.len !== 'short';
-    if (useOpen) pieces.push({ kind: 'open', raw: choose(HOMEROOM_OPEN[voice], seed, 'open') });
+    if (useOpen) pieces.push({ kind: 'open', raw: choose(opens, seed, 'open') });
 
     let prevCat = null;
     pos.forEach((t, i) => {
-      let raw = choose(t.t, seed, t.id);
+      let raw = choose(textsOf(t), seed, t.id);
       if (hr.len === 'long' && i > 0 && t.cat !== prevCat) {
-        const lk = choose(LINKERS, seed, 'lk' + t.id);
+        const lk = choose(TONE_LINKERS[tone], seed, 'lk' + t.id);
         if (lk && raw.startsWith('{S}')) raw = lk + raw;
       }
       prevCat = t.cat;
@@ -171,15 +178,15 @@
     }
 
     grow.forEach((t, i) => {
-      let raw = choose(t.t, seed, t.id);
+      let raw = choose(textsOf(t), seed, t.id);
       if (i === 0 && hr.len !== 'short' && pos.length) {
-        const pre = choose(['', '在成長的路上，', '老師也想小小提醒：'], seed, 'gpre');
+        const pre = choose(TONE_GROWTH_PRE[tone], seed, 'gpre');
         raw = pre + raw;
       }
       pieces.push({ kind: 'growth', raw });
     });
 
-    pieces.push({ kind: 'close', raw: choose(HOMEROOM_CLOSE[voice][hr.grade], seed, 'close') });
+    pieces.push({ kind: 'close', raw: choose(closes, seed, 'close') });
 
     const fillAll = (arr) => {
       const fill = makeSubjectFiller(voice, nm, arr[0]?.kind === 'open');
@@ -188,6 +195,40 @@
     };
     const kept = fillAll(trimToLimit(fillAll(pieces), Number(hr.limit) || 0));
     return kept.map((p) => p.text).join('');
+  }
+
+  // 精簡條列：「宥廷待人有禮、熱心助人，上課專注、思考靈活。期能加強細心。」
+  function hrGenerateBrief(stu, sel, note, nm) {
+    const caps = { short: [4, 1], mid: [7, 2], long: [99, 99] }[hr.len];
+    const pos = sel.filter((t) => !t.growth).slice(0, caps[0]);
+    const grow = sel.filter((t) => t.growth).slice(0, caps[1]);
+    const limit = Number(hr.limit) || 0;
+    const who = hr.voice === 'you' ? nm + '，你' : nm;
+    let useClose = true;
+    const build = () => {
+      const groups = [];
+      let last = null;
+      pos.forEach((t) => {
+        const c = TRAIT_TONES[t.id].c;
+        if (t.cat === last) groups[groups.length - 1].push(c); else groups.push([c]);
+        last = t.cat;
+      });
+      let out = '';
+      if (groups.length) out += who + groups.map((g) => g.join('、')).join('，') + '。';
+      if (note) out += endPunct(note);
+      if (grow.length) out += '期能加強' + grow.map((t) => TRAIT_TONES[t.id].c).join('、') + '。';
+      if (useClose && pos.length) out += choose(TONE_CLOSE.brief[hr.voice][hr.grade], stu.seed, 'close');
+      return out;
+    };
+    let out = build();
+    while (limit && countChars(out) > limit) {
+      if (useClose) useClose = false;
+      else if (pos.length > 1) pos.pop();
+      else if (grow.length > 1) grow.pop();
+      else break;
+      out = build();
+    }
+    return out;
   }
 
   function hrRenderList() {
@@ -248,8 +289,13 @@
     if (j >= 0 && j < hr.students.length) hrSelect(hr.students[j].id);
   }
 
+  // 語氣風格選單
+  $('hrTone').innerHTML = TONES.map((x) => `<option value="${x.id}">${x.icon} ${x.name}</option>`).join('');
+  const showToneDesc = () => { $('hrToneDesc').textContent = (TONES.find((x) => x.id === hr.tone) || TONES[0]).desc; };
+  $('hrTone').addEventListener('change', () => setTimeout(showToneDesc));
+
   // 設定
-  const hrSettings = { hrClass: 'cls', hrVoice: 'voice', hrGrade: 'grade', hrLen: 'len', hrName: 'nameMode', hrLimit: 'limit' };
+  const hrSettings = { hrClass: 'cls', hrTone: 'tone', hrVoice: 'voice', hrGrade: 'grade', hrLen: 'len', hrName: 'nameMode', hrLimit: 'limit' };
   Object.entries(hrSettings).forEach(([id, key]) => {
     const el = $(id);
     el.value = hr[key];
@@ -599,6 +645,7 @@
 
   /* ================= 啟動 ================= */
   if (!hr.sel && hr.students.length) hr.sel = hr.students[0].id;
+  showToneDesc();
   if (!sj.cur && sj.sets.length) sj.cur = sj.sets[0].id;
   hrRender();
   sjRender();

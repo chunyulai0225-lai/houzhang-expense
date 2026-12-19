@@ -1,10 +1,10 @@
-/* 后庄國小｜評語小助手 — 藍花楹紫 × 臘腸樹黃 */
+/* 評語小助手 — 紫 × 金黃 */
 :root {
-  --jac: #6f4fb8;          /* 藍花楹 */
+  --jac: #6f4fb8;          /* 主色 */
   --jac-d: #4e3591;
   --jac-l: #ede6fb;
   --jac-ll: #f7f3fe;
-  --gold: #e7b416;         /* 臘腸樹 */
+  --gold: #e7b416;         /* 點綴 */
   --gold-l: #fff4cf;
   --leaf: #3f8f6b;
   --warm: #d9772b;
@@ -90,6 +90,8 @@ input, select, textarea {
 }
 input:focus, select:focus, textarea:focus { border-color: var(--jac); box-shadow: 0 0 0 3px var(--jac-l); }
 #hrLimit, #sjLimit { width: 90px; }
+.tone-desc { font-size: .72rem; color: var(--jac); min-height: 1em; }
+.settings { align-items: start; }
 textarea { resize: vertical; width: 100%; line-height: 1.7; }
 
 button { cursor: pointer; border-radius: 10px; border: 1.5px solid transparent; padding: 8px 14px; transition: transform .1s, background .15s; }

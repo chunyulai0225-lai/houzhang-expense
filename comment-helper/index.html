@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>后庄國小｜評語小助手</title>
-<meta name="description" content="后庄國小評語小助手：導師專區勾選特質產生期末評語，科任專區以星等快速產生各科學習評語。">
+<title>評語小助手</title>
+<meta name="description" content="評語小助手：導師專區勾選特質產生期末評語，科任專區以星等快速產生各科學習評語。">
 <meta name="theme-color" content="#6f4fb8">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💜</text></svg>">
-<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 
@@ -18,7 +18,7 @@
     </div>
     <div>
       <h1>評語小助手</h1>
-      <p class="sub">后庄國小・藍花楹下的期末小幫手</p>
+      <p class="sub">導師、科任都能用的期末評語產生器</p>
     </div>
   </div>
   <nav class="zones" role="tablist">
@@ -36,7 +36,11 @@
   <section id="homeroom" class="zone active">
     <div class="settings card">
       <label>班級<input id="hrClass" placeholder="例：五年二班" maxlength="20"></label>
-      <label>語氣
+      <label>語氣風格
+        <select id="hrTone"></select>
+        <small id="hrToneDesc" class="tone-desc"></small>
+      </label>
+      <label>對象
         <select id="hrVoice"><option value="you">對孩子說（你）</option><option value="third">寫給家長（第三人稱）</option></select>
       </label>
       <label>年段
@@ -120,7 +124,7 @@
         <button class="danger-ghost sm" id="sjDel">刪除此班</button>
       </div>
       <div class="settings inline">
-        <label>語氣
+        <label>對象
           <select id="sjVoice"><option value="third">寫給家長（第三人稱）</option><option value="you">對孩子說（你）</option></select>
         </label>
         <label>稱呼
@@ -190,7 +194,8 @@
 
 <div id="toast" class="toast" role="status"></div>
 
-<script src="js/data.js?v=1"></script>
-<script src="js/app.js?v=1"></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/styles.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>
